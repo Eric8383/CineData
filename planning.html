@@ -95,7 +95,7 @@ label.ctl{cursor:pointer}
 .lab .mini{color:var(--mut);font-weight:400;display:block}
 .lane{position:relative;flex:none}
 .vline{position:absolute;top:0;bottom:0;width:1px;background:var(--grid)}
-.nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--ko);z-index:2;box-shadow:0 0 6px var(--ko)}
+.nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--ko);z-index:2;box-shadow:0 0 6px var(--ko);pointer-events:none}
 .bar{position:absolute;height:var(--bar);border-radius:8px;cursor:pointer;display:flex;overflow:hidden;font-size:var(--fs-xs);font-weight:700;color:#111;box-shadow:var(--shadow);
   transition:opacity var(--t) var(--ease),transform 140ms var(--ease),box-shadow var(--t);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;contain:layout paint}
 .bar .pub{background:repeating-linear-gradient(45deg,#ffffff66 0 4px,#ffffff22 4px 8px);height:100%;flex:none}
@@ -135,7 +135,7 @@ td:first-child,th:first-child{position:sticky;left:0;z-index:1}
 th:first-child{z-index:3}
 td.n{font-variant-numeric:tabular-nums}
 /* bottom status pill */
-#pill{position:fixed;left:50%;bottom:calc(var(--sab) + 12px);transform:translate3d(-50%,0,0);z-index:40;min-height:48px;max-width:calc(100vw - 24px);padding:6px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);box-shadow:0 6px 24px #0007;display:flex;align-items:center;gap:8px;font-weight:700;font-size:var(--fs-s);cursor:pointer;transition:transform var(--t) var(--ease),opacity var(--t)}
+#pill{position:fixed;left:calc(50% + (var(--sal) - var(--sar)) / 2);bottom:calc(var(--sab) + 12px);transform:translate3d(-50%,0,0);z-index:40;min-height:48px;max-width:calc(100vw - 24px - var(--sal) - var(--sar));padding:6px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);box-shadow:0 6px 24px #0007;display:flex;align-items:center;gap:8px;font-weight:700;font-size:var(--fs-s);cursor:pointer;transition:transform var(--t) var(--ease),opacity var(--t)}
 #pill.hide{transform:translate3d(-50%,140%,0);opacity:0;pointer-events:none}
 #pill.ok{border-color:var(--ok)}#pill.ko{border-color:var(--ko)}
 /* sheet */
@@ -148,7 +148,7 @@ td.n{font-variant-numeric:tabular-nums}
 #sheet dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 12px;font-size:var(--fs-s)}
 #sheet dt{color:var(--mut)}#sheet dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 #sheet .acts{display:flex;flex-wrap:wrap;gap:8px}
-#toast{position:fixed;left:50%;top:calc(var(--sat) + 12px);transform:translate3d(-50%,-160%,0);z-index:60;background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:var(--fs-s);transition:transform var(--t) var(--ease);max-width:90vw}
+#toast{position:fixed;left:calc(50% + (var(--sal) - var(--sar)) / 2);top:calc(var(--sat) + 12px);transform:translate3d(-50%,-160%,0);z-index:60;background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:var(--fs-s);transition:transform var(--t) var(--ease);max-width:90vw}
 #toast.on{transform:translate3d(-50%,0,0)}
 .sday{margin:14px 0 6px;padding:6px 10px;border-radius:10px;background:var(--acc);color:var(--accTxt);font-weight:800;font-size:var(--fs)}
 .sday small{font-weight:600;opacity:.75}
@@ -243,6 +243,17 @@ body.snap .card h2{font-size:17px}
         <label class="ctl">Version <select id="ver"><option value="">toutes</option><option>VF</option><option>VOST</option><option>VFST</option></select></label>
         <label class="ctl"><input type="checkbox" id="hideKids" checked> Masquer films tout-petits (Sam le pompier, Pat' Patrouille)</label>
         <label class="ctl"><input type="checkbox" id="showSpecial"> Inclure opéra / séances spéciales (MET)</label>
+      </div>
+      <div class="cadrage" id="cadrage">
+        <div class="note" style="margin:8px 0 4px"><b>Cadrage de l'écran</b> : marges en pixels (si un bord est caché)</div>
+        <div class="controls">
+          <label class="ctl">Gauche <select id="mL" aria-label="Marge gauche"></select></label>
+          <label class="ctl">Droite <select id="mR" aria-label="Marge droite"></select></label>
+          <label class="ctl">Haut <select id="mT" aria-label="Marge haut"></select></label>
+          <label class="ctl">Bas <select id="mB" aria-label="Marge bas"></select></label>
+          <button class="ibtn" id="bMargeDef" type="button">Marges par défaut de cet écran</button>
+        </div>
+        <div class="note" id="margeHint"></div>
       </div>
       <div class="note">Touchez un film : <b>imposé</b> dans les suggestions (contour jaune) → <b>masqué</b> → normal.</div>
       <div class="chips" id="chips"></div>
@@ -392,11 +403,34 @@ function applyDev(v,save=true){
   const sel=$('devSel'); sel.value=v;
   sel.options[0].textContent='Auto · '+KIND[kind];
   if(save) LS.set('dev',v);
+  if(typeof applyMarges==='function'){applyMarges();refreshMarges()}
   requestAnimationFrame(()=>{try{document.documentElement.style.setProperty('--toph',$('top').offsetHeight+'px')}catch(e){}});
 }
+/* ---------- cadrage : marges par profil d'écran (G6 : barre du boîtier Carlinkit à gauche) ---------- */
+const MARGES_DEFAUT={car:{l:80,t:0,r:0,b:0}};
+let NATIVE_INSETS={l:0,t:0,r:0,b:0};
+window.setNativeInsets=function(l,t,r,b){NATIVE_INSETS={l:l||0,t:t||0,r:r||0,b:b||0};applyMarges();refreshMarges()};
+function profilEcran(){return document.documentElement.dataset.model||'s26'}
+function margesDe(p){const d=MARGES_DEFAUT[p]||{l:0,t:0,r:0,b:0},m={};
+  for(const k of ['l','t','r','b']){const v=parseInt(LS.get('marge_'+p+'_'+k,''),10);m[k]=isNaN(v)?d[k]:Math.max(0,Math.min(300,v))}return m}
+function applyMarges(){const p=profilEcran(),m=margesDe(p),r=document.documentElement.style,E={l:'left',t:'top',r:'right',b:'bottom'},V={l:'--sal',t:'--sat',r:'--sar',b:'--sab'};
+  for(const k of ['l','t','r','b'])r.setProperty(V[k],`calc(env(safe-area-inset-${E[k]},0px) + ${m[k]+(NATIVE_INSETS[k]||0)}px)`);
+  try{if(window.CineG6&&CineG6.marges)CineG6.marges(m.l,m.t,m.r,m.b)}catch(e){}
+  requestAnimationFrame(()=>{try{r.setProperty('--toph',$('top').offsetHeight+'px')}catch(e){}})}
+const MSEL={l:'mL',r:'mR',t:'mT',b:'mB'};
+function refreshMarges(){const p=profilEcran(),m=margesDe(p);
+  for(const k in MSEL){const s=$(MSEL[k]);if(s)s.value=String(Math.round(m[k]/10)*10)}
+  const n=NATIVE_INSETS,nat=(n.l||n.t||n.r||n.b)?` Android réserve déjà en plus : G ${n.l}, H ${n.t}, D ${n.r}, B ${n.b} px.`:'';
+  const nom=(DEVS.find(d=>d[0]===p)||[0,p])[1];
+  const h=$('margeHint');if(h)h.textContent=`Écran « ${nom} » : chaque écran garde ses propres marges.`+(p==='car'?' Sur le G6, la barre du boîtier cache la gauche : 80 px par défaut ; augmente jusqu\'à voir le titre « Ciné Pathé » en entier.':'')+nat}
+for(const k in MSEL){const s=$(MSEL[k]);if(!s)continue;
+  for(let v=0;v<=300;v+=10){const o=document.createElement('option');o.value=v;o.textContent=v+' px';s.appendChild(o)}
+  s.addEventListener('change',()=>{LS.set('marge_'+profilEcran()+'_'+k,s.value);applyMarges();refreshMarges()})}
+$('bMargeDef').onclick=()=>{const p=profilEcran();for(const k of ['l','t','r','b'])try{localStorage.removeItem('pathe2.marge_'+p+'_'+k)}catch(e){};applyMarges();refreshMarges()};
 $('devSel').innerHTML=DEVS.map(d=>`<option value="${d[0]}">${d[1]}</option>`).join('');
 $('devSel').onchange=e=>{applyDev(e.target.value);if(typeof render==='function')try{render()}catch(err){}};
 applyDev(qs.get('device')||LS.get('dev','auto'),!qs.get('device'));
+applyMarges();refreshMarges();
 addEventListener('resize',()=>{if(($('devSel').value||'auto')==='auto')applyDev('auto',false)});
 /* ---------- thème ---------- */
 const THEMES=['auto','dark','amoled','light'], TLBL={auto:'Auto',dark:'Sombre',amoled:'AMOLED',light:'Clair'};
