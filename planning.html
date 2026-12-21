@@ -161,6 +161,9 @@ td.n{font-variant-numeric:tabular-nums}
 .tag{display:inline-flex;align-items:center;min-height:26px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:var(--fs-xs)}
 .tag.on{border-color:var(--ok);color:var(--ok)}.tag.warn{border-color:var(--acc);color:var(--acc)}
 .trl{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.btn.say{font-weight:700}
+.btn.say.on{background:var(--acc);color:var(--accTxt);border-color:var(--acc)}
+
 a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit;gap:6px;min-height:44px}
 details.sevs summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:var(--fs-s);color:var(--mut)}
 @media (min-width:1000px){.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:8px}.sgrid .sfilm{margin:0}}
@@ -349,6 +352,24 @@ function seances(day,cine,forChains){
     &&(!$('ver').value||s.version===$('ver').value)
     &&(!forChains||st.films[s.slug]!=='off'));
 }
+/* ---------- lecture à voix haute du résumé (français uniquement) ---------- */
+let sayBtn=null;
+function sayReset(){ if(sayBtn){sayBtn.classList.remove('on');sayBtn.textContent='🔊 Écouter'} sayBtn=null }
+window.cineSayEnd=sayReset;
+function frVoice(){ const V=(window.speechSynthesis&&speechSynthesis.getVoices())||[]; return V.find(v=>/^fr[-_]FR/i.test(v.lang))||V.find(v=>/^fr/i.test(v.lang))||null }
+function sayText(t,btn){
+  if(sayBtn===btn){ try{window.CineTTS?CineTTS.stop():speechSynthesis.cancel()}catch(e){} sayReset(); return }
+  try{window.CineTTS?CineTTS.stop():window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+  sayReset();
+  if(window.CineTTS){ sayBtn=btn; btn.classList.add('on'); btn.textContent='⏹ Stop'; if(!CineTTS.speak(t)){sayReset();toast('Pas de voix française installée sur cet appareil')} return }
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){ toast('Lecture à voix haute indisponible ici'); return }
+  const go=()=>{ const v=frVoice(); if(!v){ toast('Pas de voix française sur cet appareil'); return }
+    const u=new SpeechSynthesisUtterance(t); u.lang='fr-FR'; u.voice=v; u.rate=1;
+    u.onend=u.onerror=()=>{ if(sayBtn===btn) sayReset() };
+    sayBtn=btn; btn.classList.add('on'); btn.textContent='⏹ Stop'; speechSynthesis.speak(u) };
+  if(speechSynthesis.getVoices().length) go(); else { speechSynthesis.onvoiceschanged=()=>{speechSynthesis.onvoiceschanged=null;go()}; setTimeout(()=>{ if(!sayBtn) go() },800) }
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('.say'); if(b){ e.preventDefault(); sayText(b.dataset.say,b) } });
 /* ---------- sélecteur d'écran : Auto ou appareil choisi ---------- */
 const DEVS=[['auto','Auto',''],['moto','Motorola S27 Signature','phone'],['s24','Galaxy S24 Ultra','phone'],['s26','Galaxy S26 Ultra','phone'],['oppo','Oppo Find X10 Pro','phone'],['tab','Galaxy Tab S12 Ultra','tablet'],['car','XPeng G6 (T-Box Ultra)','car']];
 const KIND={phone:'tél.',tablet:'tablette',car:'voiture'};
@@ -580,7 +601,7 @@ function sortiesPanel(){
   const card=f=>`<article class="sfilm"><h3 class="stitle">${esc(f.title)}</h3>
       ${(f.reprise||f.placeholder)?`<div class="badges">${f.reprise?'<span class="tag">reprise</span>':''}${f.placeholder?'<span class="tag warn">titre provisoire</span>':''}</div>`:''}
       <div class="meta">${esc(f.genres||'genre ?')} · ${esc(dur(f))}${f.director?' · de '+esc(f.director):''}${f.cast?' · avec '+esc(f.cast):''}</div>
-      <div class="sum">${f.summary?esc(f.summary):'<i>Résumé non disponible</i>'}</div><div class="loc">${loc(f)}</div><div class="trl">${trl(f)}</div></article>`;
+      <div class="sum">${f.summary?esc(f.summary):'<i>Résumé non disponible</i>'}</div><div class="loc">${loc(f)}</div><div class="trl">${f.summary?`<button class="btn say" type="button" data-say="${esc(f.title+'. '+f.summary)}" aria-label="Écouter le résumé de ${esc(f.title)}">🔊 Écouter</button>`:''}${trl(f)}</div></article>`;
   const by={}; SORTIES.films.forEach(f=>(by[f.release]=by[f.release]||[]).push(f));
   $('sorties').innerHTML=Object.keys(by).sort().map(d=>{
     const fl=by[d].filter(f=>!f.event&&!f.placeholder), ev=by[d].filter(f=>f.event||f.placeholder);
