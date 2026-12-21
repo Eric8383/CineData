@@ -56,6 +56,8 @@ main{padding:10px calc(var(--sar) + 10px) calc(var(--sab) + 84px) calc(var(--sal
 @keyframes inR{from{transform:translate3d(-28px,0,0);opacity:.2}to{transform:none;opacity:1}}
 @keyframes inF{from{opacity:.3}to{opacity:1}}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+/* tableau et sorties sous la grille : le panneau collant des enchaînements ne peut plus les recouvrir */
+.below{display:flex;flex-direction:column;gap:12px;margin-top:12px;min-width:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:10px;min-width:0}
 .card h2{font-size:var(--fs-h2);margin:2px 2px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card h2 .grow{flex:1}
@@ -263,6 +265,8 @@ body.snap .card h2{font-size:17px}
       <div class="note">Classement : attente totale la plus courte (fin réelle → heure de séance suivante), films tous différents, variété entre suggestions.</div>
     </section>
    </div>
+  </div>
+  <div class="below">
    <section class="card full"><h2 id="tTitle">Tableau des séances</h2><div class="tblwrap"><table id="tbl"></table></div><div class="note" id="tnote"></div></section>
    <section class="card full" id="sortiesCard"><h2>🍿 Prochainement · sorties <span id="sWed"></span></h2><div id="sorties"></div><div class="note" id="sNote"></div></section>
   </div>
@@ -369,6 +373,7 @@ function sayText(t,btn){
     sayBtn=btn; btn.classList.add('on'); btn.textContent='⏹ Stop'; speechSynthesis.speak(u) };
   if(speechSynthesis.getVoices().length) go(); else { speechSynthesis.onvoiceschanged=()=>{speechSynthesis.onvoiceschanged=null;go()}; setTimeout(()=>{ if(!sayBtn) go() },800) }
 }
+document.addEventListener('click',e=>{ const a=e.target.closest('.trl a'); if(a&&window.CineTTS&&CineTTS.titre){ const h=a.closest('article'); try{CineTTS.titre(((h&&h.querySelector('h3'))?h.querySelector('h3').textContent+' · ':'')+a.textContent.replace('▶','').trim())}catch(err){} } },true);
 document.addEventListener('click',e=>{ const b=e.target.closest('.say'); if(b){ e.preventDefault(); sayText(b.dataset.say,b) } });
 /* ---------- sélecteur d'écran : Auto ou appareil choisi ---------- */
 const DEVS=[['auto','Auto',''],['moto','Motorola S27 Signature','phone'],['s24','Galaxy S24 Ultra','phone'],['s26','Galaxy S26 Ultra','phone'],['oppo','Oppo Find X10 Pro','phone'],['tab','Galaxy Tab S12 Ultra','tablet'],['car','XPeng G6 (T-Box Ultra)','car']];
