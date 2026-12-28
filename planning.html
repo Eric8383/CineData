@@ -265,7 +265,7 @@ body.snap .card h2{font-size:17px}
           <label class="ctl">Bas <select id="mB" aria-label="Marge bas"></select></label>
           <button class="ibtn" id="bMargeDef" type="button">Marges par défaut de cet écran</button>
           <label class="ctl tvSeul">Taille sur la télé <select id="tvTaille" aria-label="Taille sur la télé">
-            <option value="100">100 % (très grand)</option><option value="75">75 %</option><option value="50">50 %</option><option value="33">33 %</option><option value="25">25 % (4 fois plus petit)</option></select></label>
+            <option value="25">¼</option><option value="33">⅓</option><option value="50">½ (par défaut)</option><option value="75">¾</option><option value="100">Normale</option></select></label>
         </div>
         <div class="note" id="margeHint"></div>
       </div>
@@ -412,8 +412,8 @@ function autoDev(){
   const m=/moto|motorola/i.test(ua)?'moto':/SM-S92[0-9]/i.test(ua)?'s24':/CPH|OPPO/i.test(ua)?'oppo':'s26';
   return [m,'phone'];
 }
-/* ---------- télé : tout est réduit d'un facteur choisi (par défaut 4 fois plus petit) ---------- */
-function tvTaille(){const v=parseInt(LS.get('tvTaille','25'),10);return [100,75,50,33,25].includes(v)?v:25}
+/* ---------- télé : tout est réduit d'un facteur choisi (½ par défaut) ---------- */
+function tvTaille(){const v=parseInt(LS.get('tvTaille','50'),10);return [100,75,50,33,25].includes(v)?v:50}
 function appliquerTailleTele(kind){
   const m=document.querySelector('meta[name=viewport]'), f=kind==='tv'?tvTaille()/100:1;
   const base=Math.max(320,Math.round(screen.width||innerWidth));
