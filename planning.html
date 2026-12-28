@@ -235,6 +235,7 @@ body.snap .card h2{font-size:17px}
   <div class="trow">
     <h1>🎬 Ciné <span>Pathé</span><span id="hDayWrap" style="color:inherit"> · <span id="hDay" style="color:inherit"></span></span></h1>
     <label class="ibtn devsel" title="Écran">📱<select id="devSel" aria-label="Écran : appareil utilisé"></select></label>
+    <label class="ibtn devsel tvSeul" title="Taille sur la TV">📺<select id="tvTaille" aria-label="Taille sur la TV : textes, boutons et onglets"><option value="25">¼ (quatre fois plus petit)</option><option value="33">⅓</option><option value="50">½</option><option value="75">¾</option><option value="100">Taille normale</option></select></label>
     <button class="ibtn" id="themeBtn" aria-label="Changer de thème">🌓 <span id="themeLbl">Auto</span></button>
   </div>
   <div class="segs">
@@ -264,8 +265,6 @@ body.snap .card h2{font-size:17px}
           <label class="ctl">Haut <select id="mT" aria-label="Marge haut"></select></label>
           <label class="ctl">Bas <select id="mB" aria-label="Marge bas"></select></label>
           <button class="ibtn" id="bMargeDef" type="button">Marges par défaut de cet écran</button>
-          <label class="ctl tvSeul">Taille sur la télé <select id="tvTaille" aria-label="Taille sur la télé">
-            <option value="25">¼</option><option value="33">⅓</option><option value="50">½ (par défaut)</option><option value="75">¾</option><option value="100">Normale</option></select></label>
         </div>
         <div class="note" id="margeHint"></div>
       </div>
