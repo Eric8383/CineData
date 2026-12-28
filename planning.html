@@ -761,7 +761,13 @@ if(qs.get('test')) setTimeout(selftest,300);
     if(k){ if(a&&a.tagName==='INPUT'&&/text|search|number/.test(a.type)&&(k==='l'||k==='r'))return;
       // sur la télé, les flèches ne servent qu'à se déplacer (pas de changement de jour par surprise)
       aller(k);e.preventDefault();e.stopPropagation();return }
-    if((e.key==='Enter'||e.key===' ')&&a&&a!==document.body&&!/^(A|BUTTON|SELECT|INPUT|SUMMARY|TEXTAREA)$/.test(a.tagName)){e.preventDefault();a.click()}
+    if((e.key==='Enter'||e.key===' ')&&a&&a!==document.body){
+      // après OK, la page se redessine : on remet le cadre jaune sur le même bouton
+      const bar=a.closest('.bar'), id=bar&&bar.dataset.id, fid=!bar&&a.id;
+      setTimeout(()=>{const n=id?document.querySelector('.bar[data-id="'+id+'"]'):(fid?document.getElementById(fid):null);
+        if(n&&document.activeElement!==n&&(document.activeElement===document.body||!document.activeElement||!document.activeElement.isConnected))n.focus({preventScroll:true})},80);
+      if(bar)return; // les séances gèrent déjà OK elles-mêmes (sinon double appui = rien)
+      if(!/^(A|BUTTON|SELECT|INPUT|SUMMARY|TEXTAREA)$/.test(a.tagName)){e.preventDefault();a.click()}}
   },true);
 })();
 </script></body></html>
