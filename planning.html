@@ -198,7 +198,8 @@ html[data-dev=tv] .layout{grid-template-columns:minmax(0,1fr) minmax(340px,30vw)
 html[data-dev=tv] .segs{flex-direction:row;gap:14px;align-items:center}
 html[data-dev=tv] .seg button{height:52px;padding:0 18px;font-size:19px}
 html[data-dev=tv] #themeLbl{display:none}
-html[data-dev=tv] :focus{outline:4px solid #ffd54f!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(255,213,79,.35)!important;position:relative;z-index:3}
+html[data-dev=tv] :focus{outline:calc(4px / var(--tvf,1)) solid #ffd54f!important;outline-offset:calc(3px / var(--tvf,1));box-shadow:0 0 0 calc(7px / var(--tvf,1)) rgba(255,213,79,.35)!important;position:relative;z-index:3}
+html:not([data-dev=tv]) .tvSeul{display:none!important}
 html[data-dev=tv] .bar:focus,html[data-dev=tv] .chip:focus{transform:scale(1.06)}
 :focus-visible{outline:3px solid #ffd54f;outline-offset:2px}
 html[data-dev=car]{--fs:19px;--fs-s:16px;--fs-xs:14.5px;--fs-h1:28px;--fs-h2:21px;--tap:56px;--bar:52px;--lab:200px;--rad:16px}
@@ -263,6 +264,8 @@ body.snap .card h2{font-size:17px}
           <label class="ctl">Haut <select id="mT" aria-label="Marge haut"></select></label>
           <label class="ctl">Bas <select id="mB" aria-label="Marge bas"></select></label>
           <button class="ibtn" id="bMargeDef" type="button">Marges par défaut de cet écran</button>
+          <label class="ctl tvSeul">Taille sur la télé <select id="tvTaille" aria-label="Taille sur la télé">
+            <option value="100">100 % (très grand)</option><option value="75">75 %</option><option value="50">50 %</option><option value="33">33 %</option><option value="25">25 % (4 fois plus petit)</option></select></label>
         </div>
         <div class="note" id="margeHint"></div>
       </div>
@@ -409,10 +412,22 @@ function autoDev(){
   const m=/moto|motorola/i.test(ua)?'moto':/SM-S92[0-9]/i.test(ua)?'s24':/CPH|OPPO/i.test(ua)?'oppo':'s26';
   return [m,'phone'];
 }
+/* ---------- télé : tout est réduit d'un facteur choisi (par défaut 4 fois plus petit) ---------- */
+function tvTaille(){const v=parseInt(LS.get('tvTaille','25'),10);return [100,75,50,33,25].includes(v)?v:25}
+function appliquerTailleTele(kind){
+  const m=document.querySelector('meta[name=viewport]'), f=kind==='tv'?tvTaille()/100:1;
+  const base=Math.max(320,Math.round(screen.width||innerWidth));
+  const c=f<1?`width=${Math.round(base/f)},viewport-fit=cover`:'width=device-width,initial-scale=1,viewport-fit=cover';
+  if(m&&m.getAttribute('content')!==c)m.setAttribute('content',c);
+  // cadre jaune : épaisseur selon la réduction vraiment obtenue (une appli trop ancienne ignore la largeur demandée)
+  const fe=()=>document.documentElement.style.setProperty('--tvf',String(Math.min(1,Math.max(.2,base/Math.max(1,innerWidth)))));
+  fe(); setTimeout(fe,300);
+  try{if(window.CineG6&&CineG6.tailleTele)CineG6.tailleTele(kind==='tv'?tvTaille():100)}catch(e){}
+}
 function applyDev(v,save=true){
   if(!DEVS.some(d=>d[0]===v)) v='auto';
   const [model,kind]=v==='auto'?autoDev():[v,DEVS.find(d=>d[0]===v)[2]];
-  const H=document.documentElement; H.dataset.dev=kind; H.dataset.model=model;
+  const H=document.documentElement; H.dataset.dev=kind; H.dataset.model=model; appliquerTailleTele(kind);
   const sel=$('devSel'); sel.value=v;
   sel.options[0].textContent='Auto · '+KIND[kind];
   if(save) LS.set('dev',v);
@@ -440,6 +455,7 @@ for(const k in MSEL){const s=$(MSEL[k]);if(!s)continue;
   for(let v=0;v<=300;v+=10){const o=document.createElement('option');o.value=v;o.textContent=v+' px';s.appendChild(o)}
   s.addEventListener('change',()=>{LS.set('marge_'+profilEcran()+'_'+k,s.value);applyMarges();refreshMarges()})}
 $('bMargeDef').onclick=()=>{const p=profilEcran();for(const k of ['l','t','r','b'])try{localStorage.removeItem('pathe2.marge_'+p+'_'+k)}catch(e){};applyMarges();refreshMarges()};
+(function(){const t=$('tvTaille');if(!t)return;t.value=String(tvTaille());t.addEventListener('change',()=>{LS.set('tvTaille',t.value);appliquerTailleTele(document.documentElement.dataset.dev);requestAnimationFrame(()=>{try{document.documentElement.style.setProperty('--toph',$('top').offsetHeight+'px');if(typeof render==='function')render()}catch(e){}})})})();
 $('devSel').innerHTML=DEVS.map(d=>`<option value="${d[0]}">${d[1]}</option>`).join('');
 $('devSel').onchange=e=>{applyDev(e.target.value);if(typeof render==='function')try{render()}catch(err){}};
 applyDev(qs.get('device')||LS.get('dev','auto'),!qs.get('device'));
